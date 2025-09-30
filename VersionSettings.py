@@ -1,16 +1,13 @@
-import os, sys
-from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import (
-    QApplication, QMainWindow, QGroupBox, QAction,
     QPushButton, QWidget, QTabWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
-    QLabel, QLineEdit, QComboBox, QDialog, QListView
+    QLabel, QLineEdit, QDialog, QListView
 )
 
-ver = '1.0'
+from sqlcom import sqlExecute
 
-class exceptionTab(QWidget):
+class ExceptionTab(QWidget):
     def __init__(self, parent):
-        super(exceptionTab, self).__init__(parent)
+        super(ExceptionTab, self).__init__(parent)
         self.layout = QVBoxLayout(self)
         
         self.tabs = QTabWidget()
@@ -51,7 +48,7 @@ class exceptionTab(QWidget):
         self.version_text = QLineEdit()
 
         self.add_edit_btn_version = QPushButton("OK", self)
-        # generate_from_shopee.clicked.connect(lambda: mode_check(self, job_list.selectedIndexes(), self.ver))
+        self.add_edit_btn_version.clicked.connect(self.addVersion)
         self.add_edit_btn_version.setMaximumSize(self.add_edit_btn_version.minimumSizeHint())
         self.add_edit_btn_version.setToolTip("Add and edit version names")
 
@@ -166,13 +163,22 @@ class exceptionTab(QWidget):
         
         self.layout.addWidget(self.tabs)
         self.setLayout(self.layout)
+    
+    def addVersion(self):
+        if len(self.version_text.text().replace(" ", "")):
+            latest_order = sqlExecute("SELECT MAX(ver_order) FROM shopee_version", get_all=False)
+            order = 1
+            if latest_order[0]:
+                order = latest_order[0] + 1
+            
+            sqlExecute("INSERT INTO shopee_version(version, ver_order) VALUES(?, ?)", (self.version_text.text(), order))
 
-class versionDialog(QDialog):
+class VersionDialog(QDialog):
     def __init__(self, parent):
-        super(versionDialog, self).__init__(parent)
+        super(VersionDialog, self).__init__(parent)
         self.setMinimumWidth(410)
         self.setMinimumHeight(600)
-        self.tab = exceptionTab(self)
+        self.tab = ExceptionTab(self)
         self.layout = QVBoxLayout(self)
         self.layout.addWidget(self.tab)
         self.setLayout(self.layout)
@@ -192,114 +198,3 @@ class versionDialog(QDialog):
 
     def moveDown(self):
         pass
-
-class tabWidget(QWidget):
-    def __init__(self, parent):
-        super(tabWidget, self).__init__(parent)
-        self.layout = QVBoxLayout(self)
-        
-        self.tabs = QTabWidget()
-        self.shopee_journal_tab = QWidget()
-        self.reciept_ready_tab = QWidget()
-        # self.tabs.resize(self.parent.width, self.parent.height)
-        # self.tabs.resize(300, 200)
-
-        #Set up tabs
-        self.tabs.addTab(self.shopee_journal_tab, "Shopee to Journal")
-        self.tabs.addTab(self.reciept_ready_tab, "Journal to Reciept")
-
-        #Reports to Journal
-        self.shopee_label = QLabel()
-        self.shopee_label.setText("Generate journal from shopee")
-
-        self.shopee_excel_path = QLineEdit()
-        self.shopee_excel_path.setToolTip("Excel Path")
-
-        self.browse_excel = QPushButton("Browse", self)
-        # generate_from_shopee.clicked.connect(lambda: mode_check(self, job_list.selectedIndexes(), self.ver))
-        self.browse_excel.setMaximumSize(self.browse_excel.minimumSizeHint())
-        self.browse_excel.setToolTip("Select excel reports")
-
-        self.version_list = QComboBox()
-        self.version_list.setToolTip("Select shopee deduction version")
-
-        self.generate_journal = QPushButton("Generate", self)
-        # generate_from_shopee.clicked.connect(lambda: mode_check(self, job_list.selectedIndexes(), self.ver))
-        self.generate_journal.setMaximumSize(self.generate_journal.minimumSizeHint())
-        self.generate_journal.setToolTip("Generate from shopee reports")
-
-        #Journal to Reciept
-        self.reciept_label = QLabel()
-        self.reciept_label.setText("Generate excel for receipt")
-
-        self.receipt_excel_path = QLineEdit()
-        self.receipt_excel_path.setToolTip("Excel Path")
-
-        self.generate_from_journal = QPushButton("Browse", self)
-        # generate_from_shopee.clicked.connect(lambda: mode_check(self, job_list.selectedIndexes(), self.ver))
-        self.generate_from_journal.setMaximumSize(self.generate_from_journal.minimumSizeHint())
-        self.generate_from_journal.setToolTip("Generate reciept from journal")
-
-        #add to tab layout
-        self.shopee_journal_tab_layout = QGridLayout(self)
-        self.shopee_journal_tab_layout.addWidget(self.shopee_label, 0,0)
-        self.shopee_journal_tab_layout.addWidget(self.shopee_excel_path, 1,0)
-        self.shopee_journal_tab_layout.addWidget(self.browse_excel, 1,1)
-
-        self.shopee_journal_tab_layout.addWidget(self.version_list, 2,0)
-        self.shopee_journal_tab_layout.addWidget(self.generate_journal, 2,1)
-
-
-        self.reciept_ready_tab_layout = QGridLayout(self)
-        self.reciept_ready_tab_layout.addWidget(self.reciept_label, 0,0)
-        self.reciept_ready_tab_layout.addWidget(self.receipt_excel_path, 0,1)
-        self.reciept_ready_tab_layout.addWidget(self.generate_from_journal, 0,2)
-
-        self.shopee_journal_tab.setLayout(self.shopee_journal_tab_layout)
-        self.reciept_ready_tab.setLayout(self.reciept_ready_tab_layout)
-        self.layout.addWidget(self.tabs)
-
-class main(QMainWindow):
-    def __init__(self, ver, parent=None):
-        super(main, self).__init__(parent)
-    
-        self.setGeometry(650, 450, 750, 240)
-        self.setWindowTitle("Gauntlet Utility Build ver. " + ver)
-        self.setWindowIcon(QIcon("\\".join(os.path.abspath(__file__).split("\\")[:-1]) + "\\Resources\\media\\gauntlet.ico"))
-        
-        extractAction1 = QAction("&Versions", self)
-        extractAction1.triggered.connect(lambda: versionDialog(self))
-        mainMenu = self.menuBar()
-        fileMenu1 = mainMenu.addMenu('&Settings')
-        fileMenu1.addAction(extractAction1)
-
-
-        # btn1 = QPushButton("OK", self)
-        # btn1.clicked.connect(lambda: mode_check(self, job_list.selectedIndexes(), self.ver))
-        # btn1.resize(btn1.minimumSizeHint())
-        # btn1.setToolTip("Generate ")
-        # self.btn1 = btn1
-        
-        # btn2 = QPushButton("Exit", self)
-        # btn2.clicked.connect(lambda: general_clse(self))
-        # btn2.resize(btn2.minimumSizeHint())
-        # btn2.setToolTip("Exit Application")
-        # self.btn2 = btn2
-
-        self.tab = tabWidget(self)
-        self.setCentralWidget(self.tab)
-        self.show()
-        
-    # def resizeEvent(self, event):
-    #     width = self.frameGeometry().width()
-    #     height = self.frameGeometry().height()
-    #     self.btn1.move(width-210, height-80)
-    #     self.btn2.move(width-115, height-80)
-
-    #     QMainWindow.resizeEvent(self, event)
-
-def run():
-    app = QApplication(sys.argv)
-    GUI = main(ver)
-    sys.exit(app.exec_())
-run()
