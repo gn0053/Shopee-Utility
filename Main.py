@@ -13,7 +13,7 @@ ver = '1.0'
 class TabWidget(QWidget):
     def __init__(self, parent):
         super(TabWidget, self).__init__(parent)
-        self.layout = QVBoxLayout(self)
+        self.layout = QVBoxLayout()
         
         self.tabs = QTabWidget()
         self.shopee_journal_tab = QWidget()
@@ -58,7 +58,7 @@ class TabWidget(QWidget):
         self.generate_from_journal.setToolTip("Generate reciept from journal")
 
         #add to tab layout
-        self.shopee_journal_tab_layout = QGridLayout(self)
+        self.shopee_journal_tab_layout = QGridLayout()
         self.shopee_journal_tab_layout.addWidget(self.shopee_label, 0,0)
         self.shopee_journal_tab_layout.addWidget(self.shopee_excel_path, 1,0)
         self.shopee_journal_tab_layout.addWidget(self.browse_excel, 1,1)
@@ -67,7 +67,7 @@ class TabWidget(QWidget):
         self.shopee_journal_tab_layout.addWidget(self.generate_journal, 2,1)
 
 
-        self.reciept_ready_tab_layout = QGridLayout(self)
+        self.reciept_ready_tab_layout = QGridLayout()
         self.reciept_ready_tab_layout.addWidget(self.reciept_label, 0,0)
         self.reciept_ready_tab_layout.addWidget(self.receipt_excel_path, 0,1)
         self.reciept_ready_tab_layout.addWidget(self.generate_from_journal, 0,2)
@@ -75,6 +75,7 @@ class TabWidget(QWidget):
         self.shopee_journal_tab.setLayout(self.shopee_journal_tab_layout)
         self.reciept_ready_tab.setLayout(self.reciept_ready_tab_layout)
         self.layout.addWidget(self.tabs)
+        self.setLayout(self.layout)
 
 class Main(QMainWindow):
     def __init__(self, ver, parent=None):
@@ -85,9 +86,9 @@ class Main(QMainWindow):
         self.setWindowIcon(QIcon("\\".join(os.path.abspath(__file__).split("\\")[:-1]) + "\\Resources\\media\\gauntlet.ico"))
         
         extractAction1 = QAction("&Versions", self)
-        extractAction1.triggered.connect(lambda: VersionDialog(self))
-        mainMenu = self.menuBar()
-        fileMenu1 = mainMenu.addMenu('&Settings')
+        extractAction1.triggered.connect(lambda: self.openVersionSettings())
+        self.mainMenu = self.menuBar()
+        fileMenu1 = self.mainMenu.addMenu('&Settings')
         fileMenu1.addAction(extractAction1)
 
 
@@ -106,7 +107,16 @@ class Main(QMainWindow):
         self.tab = TabWidget(self)
         self.setCentralWidget(self.tab)
         self.show()
-        
+    
+    def openVersionSettings(self):
+            vaer_dialog = VersionDialog(self)
+            vaer_dialog.closing.connect(self.reEnable)
+            self.tab.setEnabled(False)
+            self.mainMenu.setEnabled(False)
+    
+    def reEnable(self):
+            self.tab.setEnabled(True)
+            self.mainMenu.setEnabled(True)
     # def resizeEvent(self, event):
     #     width = self.frameGeometry().width()
     #     height = self.frameGeometry().height()
